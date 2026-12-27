@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: If you use this simulation, please cite it as below.
+type: software
+title: "Goodnight 2.0: an interactive simulation of selection, mutation, migration and drift at one locus with two alleles"
+version: "2.0.1"
+authors:
+  - family-names: Cain
+    given-names: Joe
+    affiliation: University College London
+    orcid: https://orcid.org/0000-0003-1113-5157
+license: CC-BY-NC-ND-4.0
+url: https://profjoecain.net/goodnight-mathematical-population-genetics-interactive-simulation/
+identifiers:
+  - type: doi
+    value: 10.5281/zenodo.25457870
+    description: Zenodo archive of version 2.0

@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<!--
+Selection simulator (web version). This simulator was created using Claude Opus 5.5 in December 2026 by Professor Joe Cain <profjoecain.net>. It is modelled on the teaching program Selection 3.1 (early 2000s) by Keith F. Goodnight, Southern Methodist University, and was written from that program's manual and behaviour. It is an independent reimplementation: it contains none of Goodnight's code and is not his program. This simulator is Creative Commons CC BY-NC-ND 4.0.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Goodnight 2.0: Hardy-Weinberg Population Genetics Simulation</title>
+<meta name="description" content="A free interactive simulation of selection, mutation, migration and drift at one locus with two alleles, modelled on Keith F. Goodnight’s Selection 3.1.">
+<meta name="author" content="Professor Joe Cain">
+<link rel="canonical" href="https://profjoecain.net/aa-goodnight-mathematical-population-genetics-demonstration/">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": ["SoftwareApplication", "LearningResource"], "@id": "https://profjoecain.net/aa-goodnight-mathematical-population-genetics-demonstration/#app", "name": "Goodnight 2.0", "alternateName": "Goodnight 2.0: Hardy-Weinberg Population Genetics Simulation", "description": "A free interactive simulation of selection, mutation, migration and drift at one locus with two alleles, modelled on Keith F. Goodnight’s Selection 3.1.", "url": "https://profjoecain.net/aa-goodnight-mathematical-population-genetics-demonstration/", "mainEntityOfPage": "https://profjoecain.net/goodnight-mathematical-population-genetics-interactive-simulation/", "softwareVersion": "2.0", "applicationCategory": "EducationalApplication", "operatingSystem": "Any (runs in a web browser)", "isAccessibleForFree": true, "inLanguage": "en-GB", "copyrightYear": 2026, "dateCreated": "2026-12", "learningResourceType": "Interactive simulation", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "GBP"}, "author": {"@type": "Person", "name": "Professor Joe Cain", "url": "https://profjoecain.net/", "sameAs": "https://orcid.org/0000-0003-1113-5157"}, "license": "https://creativecommons.org/licenses/by-nc-nd/4.0/", "sameAs": "https://doi.org/10.5281/zenodo.25457870", "identifier": "https://doi.org/10.5281/zenodo.25457870"}</script>
+<meta name="claude:search" content="An interactive teaching simulator for single-locus, two-allele population genetics, modelled on Keith F. Goodnight's program Selection 3.1. You set the fitnesses of genotypes AA, Aa and aa, population size (or infinity for the deterministic model), mutation rates in both directions and migration from an outside population, drag the starting allele frequency on the graph, then watch allele frequency, genotype frequencies, allele fitness or mean fitness change over generations. Runs can be overlaid, the vertical scale zoomed and the horizontal axis scrolled.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm laboratory instrument; exact, plain words for a non-coder.
+   IDEA: a classroom selection simulator, one locus and two alleles, rebuilt for the browser.
+   PICTURE: the large graph of frequency against generation, with draggable starting handles on its vertical axis.
+   COLOUR and TYPE: UCL brand palette (dark purple #361A54, white #FAFAFA, bright purple #993BFF, mid purple #BA82FF, light purple #DDBDFF, pale purple #EEDEFF, heritage blue #30D6FF), light-to-dark order kept; bright purple on white, mid purple on dark purple; Space Grotesk headings, Inter text.
+   LAYOUT: title, then graph with controls beside it (stacked on phones), results and run table, notes. */
+:root{color-scheme:light dark;--bg:light-dark(#fafafa,#361a54);--ink:light-dark(#361a54,#fafafa);--mute:light-dark(#6a5585,#ddbdff);--line:light-dark(#ddbdff,#5c3d82);--mint:light-dark(#eedeff,#4b2a73);--minti:light-dark(#361a54,#eedeff);--th:light-dark(#993bff,#ba82ff);--acc:light-dark(#993bff,#ba82ff);--acci:light-dark(#ffffff,#361a54);--field:light-dark(#ffffff,#2a1442);--grid:light-dark(#eedeff,#452869);
+--s1:light-dark(#993bff,#30d6ff);--s2:light-dark(#0a7ea4,#ba82ff);--s3:light-dark(#b77900,#f2a600);--s4:light-dark(#0a8a52,#5fe3a1);--s5:light-dark(#c2407a,#ee7fac);--s6:light-dark(#d4561a,#ff9a5c);--s7:light-dark(#361a54,#ddbdff);--s8:light-dark(#c62828,#eb6263)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;text-wrap:balance;margin:0}
+h1{font-size:clamp(30px,4.4vw,48px);font-weight:700}
+h2{font-size:24px;font-weight:700;margin-bottom:10px}
+h3{font-size:17px;font-weight:500;margin-bottom:6px}
+.band{padding:clamp(22px,3.4vw,48px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.lede{color:var(--mute);max-width:72ch;margin:10px 0 0}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:28px;margin-top:22px}
+.fig{position:relative}.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+#chart{width:100%;aspect-ratio:16/11;min-height:320px;max-height:78vh;touch-action:none}
+.bar{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin:0 0 10px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;flex-wrap:wrap}
+.seg button{border:0;border-radius:0;background:transparent;color:var(--ink);font-weight:500;min-height:40px;padding:0 12px;font-size:15px}
+.seg button[aria-pressed=true]{background:var(--acc);color:var(--acci)}
+.opts{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;margin:10px 0 0;align-items:center}
+.opts label{display:inline-flex;gap:6px;align-items:center;grid-template-columns:none}
+.opts input[type=checkbox]{width:18px;min-height:18px;margin:0}
+.opts input[type=number]{width:80px;min-height:34px}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mute);margin:8px 0 0}
+.key i{display:inline-block;width:22px;height:0;border-top:3px solid var(--ink);vertical-align:middle;margin-right:6px}
+form{display:grid;gap:12px;align-content:start}
+fieldset{border:1px solid var(--line);border-radius:10px;padding:10px 12px 12px;margin:0;display:grid;gap:10px}
+legend{font-weight:600;font-size:14px;padding:0 4px}
+.row{display:grid;grid-template-columns:44px minmax(0,1fr) 84px;gap:4px 10px;align-items:center;font-size:14px}
+.row.w{grid-template-columns:44px minmax(0,1fr) 84px 52px}
+.row .rel{font-family:"Space Grotesk",sans-serif;color:var(--mute);text-align:right;font-size:14px}
+.row small,.note{grid-column:1/-1;color:var(--mute);font-size:13px;line-height:1.35}
+label{display:grid;grid-template-columns:minmax(0,1fr) 104px;gap:4px 10px;align-items:center;font-size:14px}
+label.wide{grid-template-columns:minmax(0,1fr)}
+input,select,button{font:inherit;font-size:16px}
+input[type=number],input[type=text],select{width:100%;min-height:40px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--field);color:var(--ink);text-align:right}
+select{text-align:left}
+input[type=range]{width:100%;accent-color:var(--ink);margin:0;min-height:28px}
+input[type=checkbox],input[type=radio]{accent-color:var(--acc)}
+input:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--th);outline-offset:2px}
+.btns{display:flex;gap:10px;flex-wrap:wrap}
+button{min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--acc);background:var(--acc);color:var(--acci);font-weight:600;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink)}
+button.sm{min-height:36px;padding:0 12px;font-size:14px;font-weight:500}
+button:disabled{opacity:.4;cursor:default}
+#go{min-width:150px}
+.res{background:var(--mint);color:var(--minti)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px 24px;margin:14px 0 18px}
+.stats b{display:block;font:700 clamp(24px,3vw,32px)/1.1 "Space Grotesk",sans-serif;white-space:nowrap}
+.stats span{font-size:14px}
+.checks{display:grid;gap:8px;margin:0 0 18px;padding:0;list-style:none}
+.checks li{background:color-mix(in srgb,var(--bg) 55%,transparent);border-radius:8px;padding:10px 12px;font-size:15px}
+table{border-collapse:collapse;width:100%;font-size:14px;background:color-mix(in srgb,var(--bg) 55%,transparent);border-radius:8px;overflow:hidden}
+th,td{padding:7px 10px;text-align:left;border-bottom:1px solid color-mix(in srgb,var(--minti) 18%,transparent);vertical-align:top}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.sw{display:inline-block;width:18px;height:0;border-top:3px solid;vertical-align:middle;margin-right:6px}
+.tablewrap{overflow-x:auto}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:26px}
+.notes p,.notes li{max-width:70ch}
+.eq{font-family:"Space Grotesk",sans-serif;background:var(--field);border-radius:8px;padding:8px 12px;overflow-x:auto;white-space:normal}
+.fine{font-size:13px;color:var(--mute)}
+#msg{font-size:14px;color:var(--mute);min-height:1.4em;margin:6px 0 0}
+#tip{position:absolute;pointer-events:none;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 9px;font-size:13px;line-height:1.4;box-shadow:0 4px 14px rgba(54,26,84,.25);display:none;white-space:nowrap;z-index:2}
+#tip i{display:inline-block;width:10px;height:0;border-top:3px solid;vertical-align:middle;margin-right:5px}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<div id="pjc-hdr" style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;max-width:1240px;margin:0 auto 1cm;padding:6px max(5vw,16px);font:10pt/1.4 Helvetica,Arial,sans-serif;color:inherit"><span>Professor Joe Cain</span><a href="https://profjoecain.net" style="color:inherit;text-decoration:none">profjoecain.net</a></div>
+<header class="band"><div class="wrap">
+<h1>Goodnight 2.0</h1>
+<p class="lede"><strong>Goodnight 2.0</strong>: A model of the basic Hardy-Weinberg model. A single gene with two alleles, <i>A</i> and <i>a</i>.</p>
+<p class="lede"><strong>Instructions</strong>: Set how many offspring each genotype leaves, how big the population is, and how much mutation and migration there is, then watch the frequency of <i>A</i> change over the generations. Drag the small triangle on the left axis to set where it starts. Click the numbers on the left axis to zoom in (Shift-click to zoom out). Turn on Overlay to compare several runs on one graph.</p>
+<p class="lede">A <a href="https://profjoecain.net/goodnight-mathematical-population-genetics-interactive-simulation/" style="color:inherit">User Manual</a> is available.</p>
+<div class="main">
+<section>
+<div class="bar">
+<div class="seg" role="group" aria-label="What to show on the graph">
+<button type="button" data-mode="p" aria-pressed="true">Allele frequency</button><button type="button" data-mode="g" aria-pressed="false">Genotype frequencies</button><button type="button" data-mode="f" aria-pressed="false">Allele relative fitness</button><button type="button" data-mode="w" aria-pressed="false">Mean fitness <i>W</i>p</button>
+</div>
+</div>
+<div class="fig" id="chart"><canvas id="cv" aria-label="Graph of the simulation against generation"></canvas><div id="tip"></div></div>
+<div class="key" id="key"></div>
+<div class="opts">
+<label><input type="checkbox" id="overlay"> Overlay mode</label>
+<label><input type="checkbox" id="hscroll"> Horizontal axis scroll</label>
+<label><input type="checkbox" id="grid" checked> Show gridlines</label>
+<button type="button" class="ghost sm" id="zin">Zoom in</button><button type="button" class="ghost sm" id="zout">Zoom out</button><button type="button" class="ghost sm" id="zdef">Default vertical scale</button>
+</div>
+<div class="opts">
+<label>Generations shown <input type="number" id="G" min="10" max="1000" step="10" value="100"></label>
+<label>First generation shown <input type="number" id="F" min="0" max="1499" step="1" value="0"></label>
+<button type="button" class="ghost sm" id="copyimg">Copy graph</button><button type="button" class="ghost sm" id="copydata">Copy data</button>
+</div>
+<p id="msg" aria-live="polite"></p>
+</section>
+<form id="f" autocomplete="off">
+<div class="btns"><button type="submit" id="go">Start simulation</button><button type="button" class="ghost" id="resume" disabled>Resume</button><button type="button" class="ghost" id="clear" disabled>Clear oldest</button></div>
+<label class="wide"><span>Start from an example</span><select id="preset"></select></label>
+<fieldset><legend>Fitness (offspring per individual)</legend>
+<div class="row w"><span><i>AA</i></span><input type="range" id="w0r" min="0" max="1000" step="1" aria-label="Fitness of AA"><input type="number" id="w0" min="0" max="1000" step="1" aria-label="Fitness of AA, number"><span class="rel" id="r0" title="Relative fitness"></span></div>
+<div class="row w"><span><i>Aa</i></span><input type="range" id="w1r" min="0" max="1000" step="1" aria-label="Fitness of Aa"><input type="number" id="w1" min="0" max="1000" step="1" aria-label="Fitness of Aa, number"><span class="rel" id="r1" title="Relative fitness"></span></div>
+<div class="row w"><span><i>aa</i></span><input type="range" id="w2r" min="0" max="1000" step="1" aria-label="Fitness of aa"><input type="number" id="w2" min="0" max="1000" step="1" aria-label="Fitness of aa, number"><span class="rel" id="r2" title="Relative fitness"></span></div>
+<p class="note">Absolute fitness, 0 to 1,000. The figures on the right are relative fitness, as a share of the fittest genotype. <span id="dom"></span></p>
+</fieldset>
+<fieldset><legend>Population size</legend>
+<div class="row"><span><i>N</i></span><input type="range" id="Nr" min="1" max="101" step="1" aria-label="Population size"><input type="text" id="N" inputmode="numeric" aria-label="Population size, number or ∞"></div>
+<p class="note">10 to 1,000 individuals runs a chance (stochastic) model with drift. Slide fully right, or type ∞, for the infinite population: an exact (analytic) model with no drift.</p>
+</fieldset>
+<fieldset><legend>Mutation rates (per gamete)</legend>
+<div class="row"><span><i>A</i>&gt;<i>a</i></span><input type="range" id="ur" min="0" max="0.05" step="0.0005" aria-label="Mutation rate A to a"><input type="number" id="u" min="0" max="0.05" step="0.0001" aria-label="Mutation rate A to a, number"></div>
+<div class="row"><span><i>a</i>&gt;<i>A</i></span><input type="range" id="vr" min="0" max="0.05" step="0.0005" aria-label="Mutation rate a to A"><input type="number" id="v" min="0" max="0.05" step="0.0001" aria-label="Mutation rate a to A, number"></div>
+<p class="note" id="net"></p>
+</fieldset>
+<fieldset><legend>Migration</legend>
+<div class="row"><span>Rate</span><input type="range" id="mr" min="0" max="1" step="0.005" aria-label="Migration rate"><input type="number" id="m" min="0" max="1" step="0.001" aria-label="Migration rate, number"></div>
+<div class="row"><span><i>F</i><sub>A</sub></span><input type="range" id="FAr" min="0" max="1" step="0.005" aria-label="Frequency of A among migrants"><input type="number" id="FA" min="0" max="1" step="0.001" aria-label="Frequency of A among migrants, number"></div>
+<p class="note">Rate: share of each generation made up of migrants, 0 to 1. <i>F</i><sub>A</sub>: frequency of <i>A</i> in the large outside population the migrants come from.</p>
+</fieldset>
+<fieldset><legend>Starting frequencies</legend>
+<label><span>Frequency of <i>A</i>, <i>p</i></span><input type="number" id="p0" min="0" max="1" step="0.001"></label>
+<label><span><i>AA</i></span><input type="number" id="P0" min="0" max="1" step="0.001"></label>
+<label><span><i>Aa</i></span><input type="number" id="H0" min="0" max="1" step="0.001"></label>
+<label><span><i>aa</i></span><input type="number" id="Q0" min="0" max="1" step="0.001"></label>
+<p class="note">Setting <i>p</i> starts the population at Hardy–Weinberg proportions. Setting a genotype adjusts the other two in their current proportions, so the three add to 1. You can also drag the handles on the graph.</p>
+</fieldset>
+<fieldset><legend>Run</legend>
+<label><span>Speed</span><select id="spf"><option value="1">1 generation a frame</option><option value="2">2 a frame</option><option value="5">5 a frame</option><option value="10">10 a frame</option><option value="50">50 a frame</option><option value="1500">All at once</option></select></label>
+</fieldset>
+</form>
+</div>
+</div></header>
+<section class="band res"><div class="wrap">
+<h2 id="resh">Latest run</h2>
+<div class="stats" id="stats"></div>
+<ul class="checks" id="checks"></ul>
+<h3>Runs in memory</h3>
+<div class="tablewrap"><table><thead><tr><th>Run</th><th>Fitness <i>AA</i>, <i>Aa</i>, <i>aa</i></th><th class="n"><i>N</i></th><th class="n"><i>A</i>&gt;<i>a</i></th><th class="n"><i>a</i>&gt;<i>A</i></th><th class="n">Migration</th><th class="n"><i>F</i><sub>A</sub></th><th class="n">Start <i>p</i></th><th class="n">Generations</th><th class="n">End <i>p</i></th></tr></thead><tbody id="runs"></tbody></table></div>
+</div></section>
+<section class="band" style="border-top:1px solid var(--line)"><div class="wrap notes">
+<div><h2>What happens each generation</h2>
+<p>Each generation runs through the same four steps. Write <i>w</i><sub>AA</sub>, <i>w</i><sub>Aa</sub>, <i>w</i><sub>aa</sub> for the three fitnesses and <i>P</i>, <i>H</i>, <i>Q</i> for the genotype frequencies.</p>
+<p class="eq">1. Selection: the gametes carry <i>A</i> at frequency (<i>P w</i><sub>AA</sub> + ½<i>H w</i><sub>Aa</sub>) / <i>W̄</i>, where <i>W̄</i> = <i>P w</i><sub>AA</sub> + <i>H w</i><sub>Aa</sub> + <i>Q w</i><sub>aa</sub></p>
+<p class="eq">2. Mutation: <i>p</i>′ = <i>p</i>(1 − <i>u</i>) + (1 − <i>p</i>)<i>v</i>, with <i>u</i> the rate <i>A</i>&gt;<i>a</i> and <i>v</i> the rate <i>a</i>&gt;<i>A</i></p>
+<p class="eq">3. Mating: gametes unite at random, so offspring are formed in proportions <i>p</i>′², 2<i>p</i>′<i>q</i>′, <i>q</i>′²</p>
+<p class="eq">4. Migration: a share <i>m</i> of the new generation is replaced by migrants in proportions <i>F</i><sub>A</sub>², 2<i>F</i><sub>A</sub>(1 − <i>F</i><sub>A</sub>), (1 − <i>F</i><sub>A</sub>)²</p>
+<p>With an infinite population these are exact. With a finite population of <i>N</i>, the <i>N</i>(1 − <i>m</i>) offspring and the <i>N m</i> migrants (rounded) are drawn one by one at random with those chances. That sampling is genetic drift.</p>
+<p>Because the population is held at <i>N</i>, only relative fitness matters. Fitnesses of 5, 10, 15 give the same result as 50, 100, 150. Try it.</p></div>
+<div><h2>Reading the four displays</h2>
+<ul>
+<li><b>Allele frequency</b>: the frequency <i>p</i> of <i>A</i>, as <i>P</i> + ½<i>H</i>.</li>
+<li><b>Genotype frequencies</b>: <i>P</i>, <i>H</i> and <i>Q</i> for <i>AA</i>, <i>Aa</i> and <i>aa</i>. Selection, migration and drift can move them away from Hardy–Weinberg proportions.</li>
+<li><b>Allele relative fitness</b>: the average fitness of a copy of <i>A</i>, and of <i>a</i>, given the genotypes each is found in, as a share of the fittest genotype. The allele with the higher line is the one selection is increasing.</li>
+<li><b>Mean fitness <i>W</i>p</b>: the population’s average fitness, as a share of the fittest genotype.</li>
+</ul>
+<p>All four can be switched while a run is in memory. Up to 8 runs are kept at once; starting a ninth in overlay mode drops the oldest. A run stops at the right edge of the graph, or at generation 1,500 with horizontal scroll on.</p>
+<h2 style="margin-top:22px">About this version</h2>
+<p>This page is modelled on <i>Selection 3.1</i>, a classroom program released in the early 2000s by Keith F. Goodnight of Southern Methodist University. It was rebuilt from the program’s manual and behaviour, not from its code, with its own code and layout. It is not Goodnight’s program, and some details (the order of steps within a generation, how migrants are counted, the slider ranges for mutation, the examples) are choices made here, since the manual does not specify them.</p>
+<p class="fine">Source: Goodnight, K. F. (early 2000s). <i>Selection 3.1</i> [program manual]. Southern Methodist University.</p></div>
+</div></section>
+<footer class="band" style="border-top:1px solid var(--line)"><div class="wrap"><p class="fine" style="margin:0;max-width:90ch">This simulation is based on the freely distributed simulation, &ldquo;Selection 3.1&rdquo; developed in the early 2000s by Keith F. Goodnight, Southern Methodist University. The re-development was generated not from the original BASIC code but from the manual and behaviour of the programme. Please credit Goodnight for the original conception.</p><p class="fine" style="margin:.8em 0 0;max-width:90ch">This simulation was created using Claude Opus 5.5 in December 2026 by Professor Joe Cain &lt;<a href="https://profjoecain.net" style="color:inherit">https://profjoecain.net</a>&gt;. It is copyright Joe Cain 2026. This simulation is available to use under Creative Commons CC BY-NC-ND 4.0.</p></div></footer>
+<!-- Cain (2026) was scanned using RICOH FI-8170. -->
+<script>
+{
+const $=id=>document.getElementById(id);
+const MAXG=1500,MAXRUNS=8;
+const PRESETS=[
+ {name:"Your own settings"},
+ {name:"Favoured dominant allele",w:[1000,1000,800],N:Infinity,u:0,v:0,m:0,FA:.5,p0:.02,note:"A is dominant and favoured: it rises fast at first, then slowly, because rare a hides in heterozygotes."},
+ {name:"Favoured recessive allele",w:[1000,800,800],N:Infinity,u:0,v:0,m:0,FA:.5,p0:.02,note:"A is recessive and favoured: it hardly moves while rare, because it is seldom found as AA."},
+ {name:"No dominance (additive)",w:[1000,900,800],N:Infinity,u:0,v:0,m:0,FA:.5,p0:.02,note:"The heterozygote is exactly in between."},
+ {name:"Heterozygote advantage",w:[800,1000,700],N:Infinity,u:0,v:0,m:0,FA:.5,p0:.05,note:"Aa is fittest: both alleles are kept, at a stable balance. Try other starting points with Overlay on."},
+ {name:"Heterozygote disadvantage",w:[1000,700,1000],N:Infinity,u:0,v:0,m:0,FA:.5,p0:.45,note:"Aa is least fit: the population goes to whichever allele starts above one half. Try p = 0.55 with Overlay on."},
+ {name:"Drift alone",w:[1000,1000,1000],N:50,u:0,v:0,m:0,FA:.5,p0:.5,note:"No selection, N = 50. Turn Overlay on and run several times: each run wanders differently, and many fix or lose A."},
+ {name:"Selection against drift",w:[1000,950,900],N:20,u:0,v:0,m:0,FA:.5,p0:.1,note:"Weak selection in a small population. Overlay several runs, then try N = 1000."},
+ {name:"Mutation–selection balance",w:[1000,1000,500],N:Infinity,u:.005,v:0,m:0,FA:.5,p0:1,note:"Mutation keeps making the harmful recessive a; selection removes it. The balance is near q = √(u/s) = 0.1."},
+ {name:"Migration against selection",w:[1000,900,800],N:Infinity,u:0,v:0,m:.05,FA:0,p0:.5,note:"Selection favours A, but every generation 5% of the population arrives from outside carrying only a."},
+ {name:"Mutation pressure alone",w:[1000,1000,1000],N:Infinity,u:.01,v:.005,m:0,FA:.5,p0:1,note:"Mutation in both directions, no selection: p heads to v/(u + v) = 0.333."}
+];
+const S={w:[1000,1000,1000],N:Infinity,u:0,v:0,m:0,FA:.5};
+let init={P:.25,H:.5,Q:.25};
+const V={mode:"p",G:100,F:0,y0:0,y1:1,overlay:false,scroll:false,grid:true};
+let runs=[],cur=null,running=false,nextId=1,raf=0,drag=null,hoverG=null;
+const cv=$("cv"),ctx=cv.getContext("2d"),tip=$("tip");
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim()||"#000";
+let C={};
+function colors(){const probe=document.createElement("span");document.body.appendChild(probe);const out={};for(const k of ["--bg","--ink","--mute","--line","--grid","--s1","--s2","--s3","--s4","--s5","--s6","--s7","--s8"]){probe.style.color=`var(${k})`;out[k]=getComputedStyle(probe).color}probe.remove();C=out}
+const slot=i=>C["--s"+(i+1)];
+const fmt=(x,d=3)=>Number.isFinite(x)?x.toFixed(d):"–";
+const fmtN=N=>N===Infinity?"∞":String(N);
+
+/* ---------- random numbers ---------- */
+function multinom(n,pr){const c=[0,0,0];for(let i=0;i<n;i++){const r=Math.random();c[r<pr[0]?0:r<pr[0]+pr[1]?1:2]++}return c}
+const hw=p=>[p*p,2*p*(1-p),(1-p)*(1-p)];
+
+/* ---------- model ---------- */
+function measures(P,H,Q,w){const wm=Math.max(w[0],w[1],w[2])||1,p=P+H/2,q=1-p;const W=(P*w[0]+H*w[1]+Q*w[2])/wm;
+ const wA=p>1e-12?(P*w[0]+H*w[1]/2)/p/wm:w[1]/wm, wa=q>1e-12?(Q*w[2]+H*w[1]/2)/q/wm:w[1]/wm;return {p,W,wA,wa}}
+function record(r){const g=r.g;const m=measures(g[0],g[1],g[2],S.w);r.d.P.push(g[0]);r.d.H.push(g[1]);r.d.Q.push(g[2]);r.d.p.push(m.p);r.d.W.push(m.W);r.d.wA.push(m.wA);r.d.wa.push(m.wa)}
+function step(r){const [P,H,Q]=r.g,w=S.w;const Wabs=P*w[0]+H*w[1]+Q*w[2];
+ if(!(Wabs>0)){return "No genotype present can leave offspring (fitness 0), so the population cannot continue."}
+ let p=(P*w[0]+H*w[1]/2)/Wabs; p=p*(1-S.u)+(1-p)*S.v; p=Math.min(1,Math.max(0,p));
+ const off=hw(p),mig=hw(S.FA);
+ if(S.N===Infinity){r.g=[0,1,2].map(i=>(1-S.m)*off[i]+S.m*mig[i])}
+ else{const N=S.N,nm=Math.round(S.m*N),a=multinom(N-nm,off),b=multinom(nm,mig);r.g=[0,1,2].map(i=>(a[i]+b[i])/N)}
+ r.t++;record(r);return null}
+function startCounts(N,g){if(N===Infinity)return g.slice();const raw=g.map(x=>x*N),c=raw.map(Math.floor);let left=N-c.reduce((a,b)=>a+b,0);const order=[0,1,2].sort((i,j)=>(raw[j]-c[j])-(raw[i]-c[i]));for(let k=0;k<left;k++)c[order[k%3]]++;return c.map(x=>x/N)}
+
+/* ---------- runs ---------- */
+function usedSlots(){return new Set(runs.map(r=>r.slot))}
+function newRun(){
+ if(!V.overlay)runs=[];
+ if(runs.length>=MAXRUNS){runs.shift();say("Eight runs are the most kept at once, so the oldest was dropped.")}
+ const used=usedSlots();let s=0;while(used.has(s))s++;
+ const r={id:nextId++,slot:s,t:0,g:startCounts(S.N,[init.P,init.H,init.Q]),set:{...S,w:S.w.slice()},p0:init.P+init.H/2,changed:false,end:null,d:{P:[],H:[],Q:[],p:[],W:[],wA:[],wa:[]}};
+ record(r);runs.push(r);cur=r;
+ if(V.scroll&&V.F>0){V.F=0;$("F").value=0}
+ go();}
+function lastEdge(){return V.scroll?MAXG:Math.min(MAXG,V.F+V.G)}
+function go(){running=true;ui();cancelAnimationFrame(raf);raf=requestAnimationFrame(tick)}
+function stop(msg){running=false;cancelAnimationFrame(raf);if(msg)say(msg);ui();draw();report()}
+function tick(){if(!running||!cur)return;const n=+$("spf").value;
+ for(let i=0;i<n;i++){
+  if(cur.t>=lastEdge()){cur.end=cur.t>=MAXG?"max":"edge";stop(cur.t>=MAXG?"Stopped at generation 1,500, the most a run can have.":"Reached the right edge of the graph. Turn on Horizontal axis scroll to keep going, or show more generations and press Resume.");return}
+  const err=step(cur);if(err){cur.end="dead";stop(err);return}
+  if(V.scroll&&cur.t>V.F+V.G){V.F=cur.t-V.G;$("F").value=V.F}
+ }
+ draw();report();raf=requestAnimationFrame(tick)}
+
+/* ---------- controls ---------- */
+function bindPair(rid,nid,get,set,clamp){const r=$(rid),n=$(nid);
+ r.addEventListener("input",()=>{set(+r.value);n.value=get();changed()});
+ n.addEventListener("change",()=>{let x=parseFloat(n.value);if(!Number.isFinite(x))x=get();x=clamp(x);set(x);n.value=get();r.value=x;changed()});}
+const cl=(a,b)=>x=>Math.min(b,Math.max(a,x));
+for(let i=0;i<3;i++)bindPair("w"+i+"r","w"+i,()=>S.w[i],x=>S.w[i]=Math.round(x),cl(0,1000));
+bindPair("ur","u",()=>S.u,x=>S.u=+x.toFixed(5),cl(0,.05));
+bindPair("vr","v",()=>S.v,x=>S.v=+x.toFixed(5),cl(0,.05));
+bindPair("mr","m",()=>S.m,x=>S.m=+x.toFixed(4),cl(0,1));
+bindPair("FAr","FA",()=>S.FA,x=>S.FA=+x.toFixed(4),cl(0,1));
+$("Nr").addEventListener("input",()=>{const k=+$("Nr").value;S.N=k>=101?Infinity:k*10;$("N").value=fmtN(S.N);changed()});
+$("N").addEventListener("change",()=>{const t=$("N").value.trim().toLowerCase();let N;
+ if(t==="∞"||t.startsWith("inf")||t==="")N=Infinity;else{N=Math.round(parseFloat(t));if(!Number.isFinite(N))N=S.N;else N=Math.min(1000,Math.max(10,N))}
+ S.N=N;syncControls();changed()});
+function changed(){$("preset").value="0";if(running&&cur)cur.changed=true;syncLabels();report()}
+function syncControls(){for(let i=0;i<3;i++){$("w"+i).value=S.w[i];$("w"+i+"r").value=S.w[i]}
+ $("N").value=fmtN(S.N);$("Nr").value=S.N===Infinity?101:Math.max(1,Math.round(S.N/10));
+ for(const k of ["u","v","m","FA"]){$(k).value=S[k];$(k+"r").value=S[k]}syncLabels();syncInit()}
+function syncLabels(){const wm=Math.max(...S.w);for(let i=0;i<3;i++)$("r"+i).textContent=wm>0?fmt(S.w[i]/wm):"–";
+ const [a,b,c]=S.w;let d;
+ if(a===b&&b===c)d="All three are equal: no selection.";
+ else if(b>a&&b>c)d="Heterozygote advantage.";
+ else if(b<a&&b<c)d="Heterozygote disadvantage.";
+ else if(b===a)d=a>c?"A is dominant and favoured.":"A is dominant and disfavoured (a is recessive and favoured).";
+ else if(b===c)d=c>a?"a is dominant and favoured.":"a is dominant and disfavoured (A is recessive and favoured).";
+ else if(b*2===a+c)d=(a>c?"A":"a")+" is favoured, with no dominance.";
+ else d=(a>c?"A":"a")+" is favoured, with partial dominance.";
+ $("dom").textContent=d;
+ const net=S.u-S.v;$("net").textContent=net===0?(S.u>0?"Net mutation pressure: 0 (the two rates balance).":"Net mutation pressure: 0."):`Net mutation pressure: ${fmt(Math.abs(net),4)} toward ${net>0?"a":"A"}.`}
+function syncInit(){const p=init.P+init.H/2;$("p0").value=fmt(p);$("P0").value=fmt(init.P);$("H0").value=fmt(init.H);$("Q0").value=fmt(init.Q)}
+function setP(p){p=Math.min(1,Math.max(0,p));const g=hw(p);init={P:g[0],H:g[1],Q:g[2]};syncInit();draw()}
+function setG(k,x){x=Math.min(1,Math.max(0,x));const keys=["P","H","Q"],o=keys.filter(z=>z!==k),s=init[o[0]]+init[o[1]];
+ const n={...init};n[k]=x;if(s>1e-12){n[o[0]]=init[o[0]]/s*(1-x);n[o[1]]=init[o[1]]/s*(1-x)}else{n[o[0]]=n[o[1]]=(1-x)/2}init=n;syncInit();draw()}
+$("p0").addEventListener("change",()=>{const x=parseFloat($("p0").value);if(Number.isFinite(x))setP(x);else syncInit()});
+for(const k of ["P","H","Q"])$(k+"0").addEventListener("change",()=>{const x=parseFloat($(k+"0").value);if(Number.isFinite(x))setG(k,x);else syncInit()});
+const sel=$("preset");PRESETS.forEach((p,i)=>sel.add(new Option(p.name,i)));
+sel.addEventListener("change",()=>{const p=PRESETS[+sel.value];if(!p.w)return;S.w=p.w.slice();S.N=p.N;S.u=p.u;S.v=p.v;S.m=p.m;S.FA=p.FA;setP(p.p0);syncControls();sel.value=String(PRESETS.indexOf(p));say(p.note+" Press Start simulation.");report()});
+
+/* Enter in a box applies its value; only the Start button starts a run */
+$("f").addEventListener("keydown",e=>{const t=e.target;if(e.key==="Enter"&&t.tagName==="INPUT"){e.preventDefault();t.dispatchEvent(new Event("change"))}});
+$("f").addEventListener("submit",e=>{e.preventDefault();if(running){stop("Stopped. Press Resume to carry on.");return}say("");newRun()});
+$("resume").addEventListener("click",()=>{if(!cur||running)return;if(cur.t>=lastEdge()){if(cur.t>=MAXG){say("This run is already at generation 1,500.");return}say("The run is at the right edge of the graph. Show more generations, move the first generation shown, or turn on Horizontal axis scroll, then press Resume.");return}say("");go()});
+$("clear").addEventListener("click",()=>{if(running||!runs.length)return;runs.shift();cur=runs[runs.length-1]||null;say("");ui();draw();report()});
+document.querySelectorAll(".seg button").forEach(b=>b.addEventListener("click",()=>{V.mode=b.dataset.mode;document.querySelectorAll(".seg button").forEach(x=>x.setAttribute("aria-pressed",x===b));draw()}));
+$("overlay").addEventListener("change",e=>{V.overlay=e.target.checked;draw();report()});
+$("hscroll").addEventListener("change",e=>{V.scroll=e.target.checked;ui()});
+$("grid").addEventListener("change",e=>{V.grid=e.target.checked;draw()});
+$("G").addEventListener("change",()=>{let x=Math.round(parseFloat($("G").value));if(!Number.isFinite(x))x=V.G;V.G=Math.min(1000,Math.max(10,x));$("G").value=V.G;ui();draw()});
+$("F").addEventListener("change",()=>{let x=Math.round(parseFloat($("F").value));if(!Number.isFinite(x))x=V.F;V.F=Math.min(MAXG-1,Math.max(0,x));$("F").value=V.F;ui();draw()});
+function zoom(f,center){const span=(V.y1-V.y0)*f;let c=center??(V.y0+V.y1)/2;if(span>=1){V.y0=0;V.y1=1}else{let a=c-span/2,b=c+span/2;if(a<0){b-=a;a=0}if(b>1){a-=b-1;b=1}V.y0=Math.max(0,a);V.y1=Math.min(1,b)}draw()}
+$("zin").addEventListener("click",()=>zoom(.5));$("zout").addEventListener("click",()=>zoom(2));$("zdef").addEventListener("click",()=>{V.y0=0;V.y1=1;draw()});
+function ui(){$("go").textContent=running?"Stop":"Start simulation";$("resume").disabled=running||!cur||(cur&&cur.end==="dead");$("clear").disabled=running||!runs.length;
+ for(const el of document.querySelectorAll("#G,#F,#hscroll"))el.disabled=running&&V.scroll}
+function say(t){$("msg").textContent=t}
+
+/* ---------- drawing ---------- */
+let L=72,Rp=58,T=14,B=42,Wc=0,Hc=0;
+function resize(){const r=$("chart").getBoundingClientRect(),dpr=window.devicePixelRatio||1;Wc=r.width;Hc=r.height;cv.width=Math.round(Wc*dpr);cv.height=Math.round(Hc*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);Rp=Wc<480?44:58;draw()}
+const X=g=>L+(g-V.F)/V.G*(Wc-L-Rp), Y=v=>T+(V.y1-v)/(V.y1-V.y0)*(Hc-T-B), Yinv=y=>V.y1-(y-T)/(Hc-T-B)*(V.y1-V.y0);
+function nice(span,target){const raw=span/target,p=Math.pow(10,Math.floor(Math.log10(raw))),m=raw/p;return (m<1.5?1:m<3?2:m<7?5:10)*p}
+function visibleRuns(){return V.overlay?runs:runs.slice(-1)}
+function series(){
+ if(V.mode==="p")return [{k:"p",name:"A",perRun:true}];
+ if(V.mode==="w")return [{k:"W",name:"Wp",perRun:true}];
+ if(V.mode==="g")return [{k:"P",name:"AA",c:0},{k:"H",name:"Aa",c:1},{k:"Q",name:"aa",c:2}];
+ return [{k:"wA",name:"A",c:0},{k:"wa",name:"a",c:1}]}
+function handles(){if(V.mode==="p")return [{k:"p",v:init.P+init.H/2,c:C["--ink"],name:"A"}];
+ if(V.mode==="g")return [{k:"P",v:init.P,c:slot(0),name:"AA"},{k:"H",v:init.H,c:slot(1),name:"Aa"},{k:"Q",v:init.Q,c:slot(2),name:"aa"}];return []}
+function draw(){if(!Wc)return;colors();const pw=Wc-L-Rp,ph=Hc-T-B;
+ ctx.fillStyle=C["--bg"];ctx.fillRect(0,0,Wc,Hc);
+ ctx.font="12px Inter,system-ui,sans-serif";ctx.textBaseline="middle";
+ const ys=nice(V.y1-V.y0,Math.max(4,Math.min(10,Math.floor(ph/40)))),yd=Math.max(0,-Math.floor(Math.log10(ys)+1e-9));
+ const xs=Math.max(1,nice(V.G,Math.max(4,Math.min(10,Math.floor(pw/70)))));
+ ctx.lineWidth=1;
+ for(let v=Math.ceil(V.y0/ys-1e-9)*ys;v<=V.y1+1e-9;v+=ys){const y=Math.round(Y(v))+.5;if(V.grid){ctx.strokeStyle=C["--grid"];ctx.beginPath();ctx.moveTo(L,y);ctx.lineTo(L+pw,y);ctx.stroke()}
+  ctx.fillStyle=C["--mute"];ctx.textAlign="right";ctx.fillText(v.toFixed(Math.max(1,yd)),L-16,y)}
+ ctx.textAlign="center";ctx.textBaseline="top";
+ for(let g=Math.ceil(V.F/xs)*xs;g<=V.F+V.G+1e-9;g+=xs){const x=Math.round(X(g))+.5;if(V.grid){ctx.strokeStyle=C["--grid"];ctx.beginPath();ctx.moveTo(x,T);ctx.lineTo(x,T+ph);ctx.stroke()}
+  ctx.fillStyle=C["--mute"];ctx.fillText(String(Math.round(g)),x,T+ph+6)}
+ ctx.fillText("Generation",L+pw/2,T+ph+24);
+ ctx.strokeStyle=C["--mute"];ctx.beginPath();ctx.moveTo(L+.5,T);ctx.lineTo(L+.5,T+ph+.5);ctx.lineTo(L+pw,T+ph+.5);ctx.stroke();
+ ctx.save();ctx.translate(13,T+ph/2);ctx.rotate(-Math.PI/2);ctx.textBaseline="middle";ctx.fillStyle=C["--mute"];
+ ctx.fillText({p:"Frequency of A",g:"Genotype frequency",f:"Allele relative fitness",w:"Mean relative fitness Wp"}[V.mode],0,0);ctx.restore();
+ // lines
+ const vr=visibleRuns(),sr=series(),labels=[];
+ ctx.save();ctx.beginPath();ctx.rect(L,T-2,pw+1,ph+4);ctx.clip();ctx.lineJoin="round";ctx.lineCap="round";
+ vr.forEach((r,ri)=>{const latest=r===runs[runs.length-1];
+  for(const s of sr){const col=s.perRun?slot(r.slot):slot(s.c);ctx.strokeStyle=col;ctx.globalAlpha=(s.perRun||latest)?1:.35;ctx.lineWidth=2;
+   const a=r.d[s.k],g0=Math.max(0,Math.floor(V.F)),g1=Math.min(a.length-1,Math.ceil(V.F+V.G));if(g1<g0)continue;
+   ctx.beginPath();for(let g=g0;g<=g1;g++){const x=X(g),y=Y(a[g]);g===g0?ctx.moveTo(x,y):ctx.lineTo(x,y)}ctx.stroke();
+   if(g1===a.length-1&&(s.perRun?true:latest)){const y=Y(a[g1]);if(y>=T-1&&y<=T+ph+1)labels.push({y,x:X(g1),t:s.perRun?(V.overlay&&vr.length>1?"Run "+r.id:s.name):s.name,c:col})}}});
+ ctx.restore();ctx.globalAlpha=1;
+ // end labels, spread apart
+ labels.sort((a,b)=>a.y-b.y);for(let i=1;i<labels.length;i++)if(labels[i].y-labels[i-1].y<14)labels[i].y=labels[i-1].y+14;
+ for(let i=labels.length-1,lim=T+ph+4;i>=0;i--){if(labels[i].y>lim)labels[i].y=lim;lim=labels[i].y-14}
+ ctx.textAlign="left";ctx.textBaseline="middle";ctx.font="12px Inter,system-ui,sans-serif";
+ for(const l of labels){const x=Math.min(l.x+6,L+pw+6);ctx.fillStyle=l.c;ctx.fillRect(x,l.y-1,6,3);ctx.fillStyle=C["--ink"];ctx.fillText(l.t,x+9,l.y)}
+ // handles
+ for(const h of handles()){if(h.v<V.y0-1e-9||h.v>V.y1+1e-9)continue;const y=Y(h.v);ctx.fillStyle=h.c;ctx.strokeStyle=C["--bg"];ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(L-13,y-7);ctx.lineTo(L-1,y);ctx.lineTo(L-13,y+7);ctx.closePath();ctx.stroke();ctx.fill()}
+ // hover
+ if(hoverG!=null&&vr.length){const x=X(hoverG);ctx.strokeStyle=C["--mute"];ctx.lineWidth=1;ctx.setLineDash([3,3]);ctx.beginPath();ctx.moveTo(Math.round(x)+.5,T);ctx.lineTo(Math.round(x)+.5,T+ph);ctx.stroke();ctx.setLineDash([])}
+ key()}
+function key(){const sr=series(),vr=visibleRuns();let h="";
+ if(sr[0].perRun){if(vr.length>1)h=vr.map(r=>`<span><i style="border-color:${slot(r.slot)}"></i>Run ${r.id}</span>`).join("")}
+ else h=sr.map(s=>`<span><i style="border-color:${slot(s.c)}"></i>${s.name}</span>`).join("")+(vr.length>1?"<span>Older runs are paler.</span>":"");
+ $("key").innerHTML=h}
+
+/* ---------- pointer ---------- */
+function pos(e){const r=cv.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top}}
+function hitHandle(p){if(p.x<L-24||p.x>L+10)return null;let best=null,bd=12;for(const h of handles()){if(h.v<V.y0||h.v>V.y1)continue;const d=Math.abs(Y(h.v)-p.y);if(d<bd){bd=d;best=h}}return best}
+cv.addEventListener("pointerdown",e=>{const p=pos(e),h=hitHandle(p);
+ if(h){if(running){say("Starting frequencies apply to the next run; stop this one first.");return}drag=h;cv.setPointerCapture(e.pointerId);e.preventDefault();return}
+ if(p.x<L-14&&p.y>=T&&p.y<=Hc-B){zoom(e.shiftKey?2:.5,Yinv(p.y))}});
+cv.addEventListener("pointermove",e=>{const p=pos(e);
+ if(drag){const v=Yinv(p.y);if(drag.k==="p")setP(v);else setG(drag.k,v);return}
+ cv.style.cursor=hitHandle(p)?"ns-resize":(p.x<L-14&&p.y>=T&&p.y<=Hc-B)?"zoom-in":"default";
+ if(p.x>=L&&p.x<=Wc-Rp&&p.y>=T&&p.y<=Hc-B&&visibleRuns().length){hoverG=Math.round(V.F+(p.x-L)/(Wc-L-Rp)*V.G);showTip(p)}else hideTip()});
+cv.addEventListener("pointerup",e=>{if(drag){drag=null;try{cv.releasePointerCapture(e.pointerId)}catch(_){}}});
+cv.addEventListener("pointerleave",()=>{if(!drag)hideTip()});
+function showTip(p){const vr=visibleRuns(),sr=series();let rows=[];
+ for(const r of vr){for(const s of sr){const a=r.d[s.k];if(hoverG<a.length){const col=s.perRun?slot(r.slot):slot(s.c);rows.push(`<div><i style="border-color:${col}"></i>${vr.length>1?"Run "+r.id+" ":""}${s.perRun?(V.mode==="p"?"p":"Wp"):s.name}: <b>${fmt(a[hoverG])}</b></div>`)}}}
+ if(!rows.length){hideTip();return}
+ tip.innerHTML=`<div>Generation <b>${hoverG}</b></div>`+rows.slice(0,24).join("");tip.style.display="block";
+ const tw=tip.offsetWidth,th=tip.offsetHeight;let x=p.x+14,y=p.y+14;if(x+tw>Wc)x=p.x-tw-14;if(y+th>Hc)y=Math.max(0,Hc-th);tip.style.left=x+"px";tip.style.top=y+"px";draw()}
+function hideTip(){if(hoverG!=null){hoverG=null;draw()}tip.style.display="none"}
+
+/* ---------- results ---------- */
+function detEq(p){let P=p*p,H=2*p*(1-p),Q=(1-p)*(1-p);for(let i=0;i<20000;i++){const w=S.w,Wa=P*w[0]+H*w[1]+Q*w[2];if(!(Wa>0))return NaN;let x=(P*w[0]+H*w[1]/2)/Wa;x=x*(1-S.u)+(1-x)*S.v;const o=hw(x),m=hw(S.FA);const n=[0,1,2].map(k=>(1-S.m)*o[k]+S.m*m[k]);const dp=Math.abs(n[0]+n[1]/2-(P+H/2));[P,H,Q]=n;if(dp<1e-12)break}return P+H/2}
+function report(){const r=cur;const st=$("stats"),ck=$("checks");
+ if(!r){$("resh").textContent="Latest run";st.innerHTML=`<div><b>–</b><span>No run yet. Press Start simulation.</span></div>`;ck.innerHTML="";tbl();return}
+ const t=r.t,d=r.d;$("resh").textContent=`Run ${r.id}, generation ${t}`;
+ const hwH=2*d.p[t]*(1-d.p[t]);
+ st.innerHTML=[[fmt(d.p[t]),"Frequency of A, p"],[fmt(1-d.p[t]),"Frequency of a, q"],[`${fmt(d.P[t],2)} · ${fmt(d.H[t],2)} · ${fmt(d.Q[t],2)}`,"AA · Aa · aa"],[fmt(d.W[t]),"Mean relative fitness, Wp"]].map(([b,s])=>`<div><b>${b}</b><span>${s}</span></div>`).join("");
+ const li=[];
+ const eq=detEq(d.p[t]);
+ if(Number.isFinite(eq))li.push(`<b>Where the exact model heads from here:</b> with the current settings and an infinite population, p would settle near ${fmt(eq)}.`);
+ if(S.N!==Infinity){li.push(`<b>Drift:</b> with N = ${S.N}, chance alone removes about 1/(2N) = ${fmt(1/(2*S.N),4)} of the heterozygosity each generation.`);
+  if(d.p[t]===0||d.p[t]===1)li.push(`<b>Fixed:</b> ${d.p[t]===1?"A":"a"} is now the only allele${S.u>0||S.v>0||S.m>0?", until mutation or migration brings the other back":""}.`)}
+ li.push(`<b>Hardy–Weinberg check:</b> heterozygotes are ${fmt(d.H[t])}; random mating at this p would give ${fmt(hwH)}.`);
+ if(r.changed)li.push(`<b>Note:</b> settings were changed during this run, so the run table shows its settings at the start.`);
+ ck.innerHTML=li.map(x=>`<li>${x}</li>`).join("");tbl()}
+function tbl(){$("runs").innerHTML=runs.length?runs.slice().reverse().map(r=>{const s=r.set;return `<tr><td><span class="sw" style="border-color:${slot(r.slot)}"></span>${r.id}${r.changed?"*":""}</td><td>${s.w.join(", ")}</td><td class="n">${fmtN(s.N)}</td><td class="n">${s.u}</td><td class="n">${s.v}</td><td class="n">${s.m}</td><td class="n">${s.FA}</td><td class="n">${fmt(r.p0)}</td><td class="n">${r.t}</td><td class="n">${fmt(r.d.p[r.t])}</td></tr>`}).join(""):`<tr><td colspan="10">None yet.</td></tr>`}
+
+/* ---------- copy ---------- */
+$("copyimg").addEventListener("click",async()=>{if(running){say("Stop the run before copying the graph.");return}
+ hideTip();draw();cv.toBlob(async b=>{try{await navigator.clipboard.write([new ClipboardItem({"image/png":b})]);say("Graph copied. Paste it into another program.")}
+ catch(_){const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="selection-graph.png";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);say("Copying a picture is not allowed here, so the graph was downloaded as a PNG file instead.")}},"image/png")});
+$("copydata").addEventListener("click",async()=>{if(!runs.length){say("No runs to copy yet.");return}
+ const cols=["p","P","H","Q","wA","wa","W"],names={p:"p",P:"AA",H:"Aa",Q:"aa",wA:"fitness A",wa:"fitness a",W:"Wp"};
+ const head=["generation"];runs.forEach(r=>cols.forEach(c=>head.push(`run ${r.id} ${names[c]}`)));
+ const n=Math.max(...runs.map(r=>r.t))+1,lines=[head.join("\t")];
+ for(let g=0;g<n;g++){const row=[g];runs.forEach(r=>cols.forEach(c=>row.push(g<=r.t?r.d[c][g].toFixed(5):"")));lines.push(row.join("\t"))}
+ const txt=lines.join("\n");try{await navigator.clipboard.writeText(txt);say("Data copied as a table. Paste it into a spreadsheet.")}
+ catch(_){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([txt],{type:"text/tab-separated-values"}));a.download="selection-data.tsv";a.click();say("Copying is not allowed here, so the data was downloaded as a file instead.")}});
+
+/* ---------- start ---------- */
+colors();syncControls();setP(.5);report();ui();
+new ResizeObserver(resize).observe($("chart"));
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",draw);
+}
+</script>
+<!-- STS stands for 'science and technology studies' and UCL stands for 'University College London'. -->
+</body>
+</html>
